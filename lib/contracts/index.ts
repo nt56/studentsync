@@ -88,6 +88,9 @@ export const eventResponseSchema = eventScheduleSchema.extend({
   isRegistered: z.boolean().optional(),
   /** Present on `GET /api/events/{id}`; empty for signed-out callers. */
   permissions: z.array(eventPermissionSchema).optional(),
+  /** Display names for the "Hosted by" line. Present on `GET /api/events/{id}`; null if the profile or college is gone. */
+  organizerName: z.string().nullable().optional(),
+  collegeName: z.string().nullable().optional(),
   /** Null while the event is a draft. Older events report their creation time. */
   publishedAt: isoDate.nullable().optional(),
   createdAt: isoDate,

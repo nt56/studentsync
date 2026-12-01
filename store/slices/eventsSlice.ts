@@ -14,6 +14,9 @@ export interface EventItem {
   venue: string;
   organizerId: string | { _id: string; firstName: string; lastName: string };
   collegeId: string | { _id: string; name: string };
+  /** Display names; sent by GET /api/events/:id only. */
+  organizerName?: string | null;
+  collegeName?: string | null;
   registrationDeadline: string;
   capacity: number;
   status: "draft" | "upcoming" | "closed" | "completed";

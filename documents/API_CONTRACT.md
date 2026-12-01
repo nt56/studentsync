@@ -12,7 +12,7 @@ JSON responses use `{ success, message, data }` on success and `{ success: false
 
 Responses include `endDate` and `timeZone`. Status is `completed` at the end, `closed` after the registration deadline or start, and `upcoming` otherwise. An event in progress is closed to registration, not completed. ICS, Google, and Outlook exports use the actual end instant. Recurrence is not supported.
 
-`GET /api/events/{id}` includes the current viewer's `permissions`. `GET /api/events?staff=me` requires authentication and returns the caller's staff assignments with normal pagination.
+`GET /api/events/{id}` includes the current viewer's `permissions`, plus `organizerName` and `collegeName` (display names for "Hosted by"; null when the profile was deleted or the college is gone). Only this endpoint sends them. `POST /api/events` and `PUT /api/events/{id}` return 400 when a newly linked `collegeId` or `partnerCollegeIds` entry does not exist or was rejected; colleges already on the event are not re-checked. `GET /api/upload` (signed in) returns `{ enabled }`; when Cloudinary is not configured it is false, the web app hides upload controls, and `POST /api/upload` returns 503. `POST /api/collaborations` is retry-safe: repeating an invite that is still pending returns 200 "Collaboration invite already sent" and queues the invite email if an earlier attempt failed before queueing it; an invite that was already answered returns 400. `GET /api/events?staff=me` requires authentication and returns the caller's staff assignments with normal pagination.
 
 ## Drafts and publishing
 

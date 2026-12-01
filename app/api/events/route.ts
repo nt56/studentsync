@@ -1,6 +1,7 @@
 import { eventEnd, eventEndExpression } from "@/lib/event-time";
 import { NextRequest } from "next/server";
 import { connectDB } from "@/lib/db";
+import { checkEventColleges } from "@/lib/event-colleges";
 import Event, { liveEvent } from "@/models/Event";
 import Registration from "@/models/Registration";
 import { requireAuth, requireOrganizer } from "@/lib/auth-guard";
@@ -200,6 +201,12 @@ export async function POST(request: NextRequest) {
 
     const endDate = eventEnd({ date: eventDate, endDate: validatedData.endDate });
     if (endDate <= eventDate) return ApiErrors.badRequest("End time must be after start time");
+
+    const collegeError = await checkEventColleges([
+      validatedData.collegeId,
+      ...(validatedData.partnerCollegeIds ?? []),
+    ]);
+    if (collegeError) return ApiErrors.badRequest(collegeError);
 
     // Create the event
     const event = await Event.create({

@@ -138,48 +138,54 @@ export async function POST(request: NextRequest) {
       return ApiErrors.badRequest("Target must be an organizer");
     }
 
-    // Create invite (unique index handles duplicates)
+    // Create the invite, or find the one a previous attempt created. The
+    // unique {eventId, requesterId, targetOrganizerId} index makes this safe.
+    let collab;
+    let created = true;
     try {
-      const collab = await Collaboration.create({
+      collab = await Collaboration.create({
         eventId: new mongoose.Types.ObjectId(eventId),
         requesterId: new mongoose.Types.ObjectId(requesterId),
         targetOrganizerId: new mongoose.Types.ObjectId(targetOrganizerId),
       });
-
-      // Queue the invite email; the key makes a repeat harmless
-      await User.findById(requesterId)
-        .select("firstName lastName")
-        .lean<{ firstName: string; lastName: string }>()
-        .then(async (requester) => {
-          if (!requester || !targetUser?.email) return;
-          await sendCollaborationInviteEmail(
-            targetUser.email as string,
-            `${targetUser.firstName as string} ${targetUser.lastName as string}`,
-            `${requester.firstName} ${requester.lastName}`,
-            {
-              id: (event as { _id: { toString(): string } })._id.toString(),
-              title: (event as { title: string }).title,
-              date: (event as { date: Date }).date,
-              endDate: event.endDate as Date | undefined,
-              timeZone: event.timeZone as string | undefined,
-              venue: (event as { venue: string }).venue,
-            },
-            `collaboration:${collab._id}:invite`,
-          );
-        })
-        ;
-
-      return successResponse(
-        { id: collab._id.toString(), status: collab.status },
-        "Collaboration invite sent",
-        201,
-      );
     } catch (err: unknown) {
-      if (err instanceof Error && "code" in err && err.code === 11000) {
+      if (!(err instanceof Error && "code" in err && err.code === 11000)) throw err;
+      created = false;
+      collab = await Collaboration.findOne({ eventId, requesterId, targetOrganizerId });
+      // Already answered (or removed meanwhile): a real duplicate.
+      if (!collab || collab.status !== "pending") {
         return ApiErrors.badRequest("Invite already sent to this organizer");
       }
-      throw err;
     }
+
+    // Queue the invite email after the row exists. The dedupe key makes this a
+    // no-op when it is already queued, so retrying a request whose email step
+    // failed completes it instead of being refused as a duplicate.
+    const requester = await User.findById(requesterId)
+      .select("firstName lastName")
+      .lean<{ firstName: string; lastName?: string }>();
+    if (requester && targetUser.email) {
+      await sendCollaborationInviteEmail(
+        targetUser.email as string,
+        `${targetUser.firstName ?? ""} ${targetUser.lastName ?? ""}`.trim(),
+        `${requester.firstName} ${requester.lastName ?? ""}`.trim(),
+        {
+          id: (event as { _id: { toString(): string } })._id.toString(),
+          title: (event as { title: string }).title,
+          date: (event as { date: Date }).date,
+          endDate: event.endDate as Date | undefined,
+          timeZone: event.timeZone as string | undefined,
+          venue: (event as { venue: string }).venue,
+        },
+        `collaboration:${collab._id}:invite`,
+      );
+    }
+
+    return successResponse(
+      { id: collab._id.toString(), status: collab.status },
+      created ? "Collaboration invite sent" : "Collaboration invite already sent",
+      created ? 201 : 200,
+    );
   } catch (error) {
     console.error("POST /api/collaborations error:", error);
     if (error instanceof z.ZodError) return ApiErrors.validationError(formatZodErrors(error));

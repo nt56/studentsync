@@ -7,6 +7,12 @@ import axios from "axios";
  * @returns The response with filePath
  */
 export const uploadService = {
+  /** Whether uploads are configured on this server: envelope with data { enabled }. */
+  async status(): Promise<{ data?: { enabled: boolean } }> {
+    const response = await axios.get("/api/upload", { withCredentials: true });
+    return response.data;
+  },
+
   async uploadFile(file: File, category: "profiles" | "events") {
     const formData = new FormData();
     formData.append("file", file);

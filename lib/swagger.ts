@@ -2520,6 +2520,15 @@ const swaggerSpec = {
     //  UPLOAD
     // ═══════════════════════════════════════════════════════
     "/api/upload": {
+      get: {
+        tags: ["Upload"],
+        summary: "Whether image uploads (Cloudinary) are configured: `{ enabled }`",
+        security: [{ cookieAuth: [] }],
+        responses: {
+          "200": { description: "Upload status" },
+          "401": { description: "Authentication required" },
+        },
+      },
       post: {
         tags: ["Upload"],
         summary: "Upload a file",

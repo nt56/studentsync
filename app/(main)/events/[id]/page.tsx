@@ -225,17 +225,9 @@ export default function EventDetailPage() {
   const fillPercent = capacity > 0 ? Math.min(100, Math.round((count / capacity) * 100)) : 0;
   const isNearlyFull = spotsLeft !== null && spotsLeft > 0 && spotsLeft <= 10;
 
-  const organizerObj = typeof event.organizerId === "object" && event.organizerId !== null
-    ? (event.organizerId as { firstName?: string; lastName?: string; email?: string })
-    : null;
-  const organizerName = organizerObj
-    ? `${organizerObj.firstName || ""} ${organizerObj.lastName || ""}`.trim() || organizerObj.email || "Campus Organizer"
-    : "Campus Organizer";
-
-  const collegeObj = typeof event.collegeId === "object" && event.collegeId !== null
-    ? (event.collegeId as { name?: string })
-    : null;
-  const collegeName = collegeObj?.name || null;
+  // GET /api/events/:id returns ids as strings plus these display names.
+  const organizerName = event.organizerName || "Campus Organizer";
+  const collegeName = event.collegeName || null;
 
   return (
     <div className="relative min-h-[calc(100vh-140px)] overflow-hidden px-4 pb-24 pt-6 sm:px-6 lg:px-8">

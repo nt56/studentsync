@@ -12,6 +12,7 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { createEvent, updateEvent, publishEvent } from "@/store/slices/eventsSlice";
 import { fetchCollegeOptions } from "@/store/slices/collegesSlice";
 import { uploadService } from "@/services/uploadService";
+import { useUploadsEnabled } from "@/hooks/useUploadsEnabled";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -114,6 +115,7 @@ export default function EventForm({
     defaultValues?.image || null,
   );
   const [uploadingImage, setUploadingImage] = useState(false);
+  const uploadsEnabled = useUploadsEnabled();
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [pickedCoords, setPickedCoords] = useState<{
     lat: number;
@@ -385,7 +387,8 @@ export default function EventForm({
             />
           </div>
 
-          {/* Section 2: Banner Media */}
+          {/* Section 2: Banner Media (hidden when uploads aren't configured and there is no banner to show) */}
+          {(uploadsEnabled || imageUrl) && (
           <div className="rounded-2xl border border-border/80 bg-card/85 p-6 backdrop-blur-xl shadow-xs sm:p-7 space-y-4">
             <div className="flex items-center gap-2.5 pb-2 border-b border-border/70">
               <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -396,7 +399,9 @@ export default function EventForm({
                   Banner Artwork
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  Upload an engaging 16:9 banner to attract registrations.
+                  {uploadsEnabled
+                    ? "Upload an engaging 16:9 banner to attract registrations."
+                    : "Image uploads aren't available on this server right now."}
                 </p>
               </div>
             </div>
@@ -418,7 +423,7 @@ export default function EventForm({
                   <X className="h-4 w-4" />
                 </button>
               </div>
-            ) : (
+            ) : uploadsEnabled ? (
               <button
                 type="button"
                 onClick={() => imageInputRef.current?.click()}
@@ -446,7 +451,7 @@ export default function EventForm({
                   </>
                 )}
               </button>
-            )}
+            ) : null}
 
             <Input
               ref={imageInputRef}
@@ -456,6 +461,7 @@ export default function EventForm({
               className="hidden"
             />
           </div>
+          )}
 
           {/* Section 3: Schedule & Timezone */}
           <div className="rounded-2xl border border-border/80 bg-card/85 p-6 backdrop-blur-xl shadow-xs sm:p-7 space-y-6">

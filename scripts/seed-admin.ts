@@ -205,7 +205,12 @@ async function seedAdmin() {
   console.log("");
   console.log("💡 Login credentials:");
   console.log(`   Email:    ${ADMIN_EMAIL}`);
-  console.log(`   Password: ${ADMIN_PASSWORD}`);
+  // Never echo the password itself: terminal scrollback and CI logs keep it.
+  console.log(
+    process.env.ADMIN_PASSWORD
+      ? "   Password: (the ADMIN_PASSWORD value from your environment)"
+      : "   Password: the built-in default. Sign in and change it now.",
+  );
   console.log("");
 
   await mongoose.disconnect();

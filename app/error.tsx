@@ -7,7 +7,8 @@ import { AlertTriangle, RotateCw, Home, LifeBuoy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
 
-export default function GlobalError({
+// Catches errors below the root layout; app/global-error.tsx covers the layout itself.
+export default function RouteError({
   error,
   reset,
 }: {

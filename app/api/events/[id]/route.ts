@@ -7,8 +7,11 @@ import { recountMissingSeatCount, takenSeatsExpression } from "@/lib/seats";
 import { promoteWaitlist } from "@/lib/waitlist";
 import { NextRequest } from "next/server";
 import { connectDB } from "@/lib/db";
+import { checkEventColleges } from "@/lib/event-colleges";
 import Event, { liveEvent } from "@/models/Event";
 import Registration from "@/models/Registration";
+import User from "@/models/User";
+import College from "@/models/College";
 import { requireAuth } from "@/lib/auth-guard";
 import { successResponse, ApiErrors } from "@/lib/api-response";
 import { updateEventSchema } from "@/lib/validators/event.schema";
@@ -68,6 +71,17 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
     const formatted = formatEventResponse(event, registrationCount, isRegistered);
     formatted.permissions = authResult.success ? EVENT_PERMISSIONS.filter((permission) => canManageEvent(event, authResult.mongoUserId, authResult.userRole, permission)) : [];
+
+    // Names only (never email/phone): the detail page shows "Hosted by <organizer> · <college>".
+    const [organizer, college] = await Promise.all([
+      User.findById(event.organizerId).select("firstName lastName deletedAt").lean<{ firstName?: string; lastName?: string; deletedAt?: Date }>(),
+      College.findById(event.collegeId).select("name").lean<{ name?: string }>(),
+    ]);
+    formatted.organizerName = organizer && !organizer.deletedAt
+      ? `${organizer.firstName ?? ""} ${organizer.lastName ?? ""}`.trim() || null
+      : null;
+    formatted.collegeName = college?.name ?? null;
+
     return successResponse(
       formatted,
       "Event retrieved successfully",
@@ -141,6 +155,16 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 
     const end = eventEnd({ date: validatedData.date || event.date, endDate: validatedData.endDate || event.endDate });
     if (end <= new Date(validatedData.date || event.date)) return ApiErrors.badRequest("End time must be after start time");
+
+    // Only colleges this edit newly links are checked; existing links stay valid.
+    const collegeError = await checkEventColleges(
+      [
+        ...(validatedData.collegeId ? [validatedData.collegeId] : []),
+        ...(validatedData.partnerCollegeIds ?? []),
+      ],
+      [event.collegeId, ...(event.partnerCollegeIds ?? [])].map((cid) => cid.toString()),
+    );
+    if (collegeError) return ApiErrors.badRequest(collegeError);
 
     // Update the event
     const updateData: Record<string, unknown> = {

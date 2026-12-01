@@ -7,6 +7,7 @@ import { fetchCurrentUser, patchUser } from "@/store/slices/authSlice";
 import { fetchCollegeOptions } from "@/store/slices/collegesSlice";
 import { authService } from "@/services/authService";
 import { uploadService } from "@/services/uploadService";
+import { useUploadsEnabled } from "@/hooks/useUploadsEnabled";
 import { ProfileSkeleton } from "@/components/common/Skeletons";
 import { RoleBadge } from "@/components/common/Badges";
 import { Button } from "@/components/ui/button";
@@ -81,6 +82,7 @@ export default function ProfilePage() {
   // Avatar upload state
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const uploadsEnabled = useUploadsEnabled();
 
   useEffect(() => {
     dispatch(fetchCollegeOptions());
@@ -275,7 +277,8 @@ export default function ProfilePage() {
               )}
             </div>
 
-            {/* Camera overlay */}
+            {/* Camera overlay (only when the server can take uploads) */}
+            {uploadsEnabled && (
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
@@ -289,6 +292,7 @@ export default function ProfilePage() {
                 <Camera className="h-6 w-6 text-white" />
               )}
             </button>
+            )}
             <Input
               ref={fileInputRef}
               type="file"
